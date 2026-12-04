@@ -264,7 +264,7 @@ dd{margin:0;font:500 13px var(--mono);font-variant-numeric:tabular-nums;text-ali
       <button class="btn" id="dlPng" type="button">Make picture (.png)</button>
     </div>
     <img id="pngPrev" alt="Exported plan preview">
-    <p id="dlMsg" role="status"></p>
+    <p id="dlgMsg" role="status"></p>
     <div class="rowb"><button class="btn" id="dlClose" type="button">Close</button></div>
   </div>
 </div>
@@ -843,17 +843,31 @@ function loadPlan(text){
   msg('Loaded '+out.length+' pieces.');return true;
 }
 async function saveFile(name,blob){
-  try{
-    if(window.claude&&typeof claude.use==='function'){
-      const dl=await claude.use('downloads');
-      if(dl){await dl.save({filename:name,data:blob});msg('Save requested: '+name);return;}
+  let lastErr='';
+  if(window.claude&&typeof claude.use==='function'){
+    let dl=null;
+    try{dl=await claude.use('downloads');}catch(e){lastErr=String((e&&e.message)||e);}
+    if(dl){
+      const tries=[blob];
+      try{
+        const buf=await blob.arrayBuffer();tries.push(buf,new Uint8Array(buf));
+        if(/^text|json/.test(blob.type)) tries.push(await blob.text());
+      }catch(e){}
+      for(const data of tries){
+        try{await dl.save({filename:name,data});msg('Save requested: '+name);return;}
+        catch(e){
+          lastErr=String((e&&e.message)||e);
+          if(/declin|cancel|denied|refus/i.test(lastErr+String(e&&e.code))){msg('Save was cancelled. Press the button again and allow it.');return;}
+        }
+      }
     }
-  }catch(e){msg('The save was declined or failed. You can copy the plan text instead.');return;}
+  }
   try{
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Downloaded '+name);
-  }catch(e){msg('Downloads are blocked here. Use Copy plan text, or right-click the picture to save it.');}
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    msg(lastErr?('Save failed ('+lastErr+'). Use Copy plan text instead.'):'Downloaded '+name+'. If nothing appeared, use Copy plan text instead.');
+  }catch(e){msg('Downloads are blocked here'+(lastErr?' ('+lastErr+')':'')+'. Use Copy plan text, or right-click the picture to save it.');}
 }
 const fileBase=()=>(planName||'floor-plan').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'floor-plan';
 $('#btnSave').onclick=openDlg;
