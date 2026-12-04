@@ -891,7 +891,7 @@ function exportCSS(){
   const cs=getComputedStyle(document.documentElement);
   for(const sh of document.styleSheets){
     let rules;try{rules=sh.cssRules;}catch(e){continue;}
-    for(const r of rules){if(r.selectorText&&/^\.(gb|gs|gl|eb|es|rb|rp|rd|ra|belt|rc|zb|lb|t|t\.tl|cb|cd|cg|tb|ti|kb|kt)$/.test(r.selectorText))out+=r.cssText+'\n';}
+    for(const r of rules){if(r.selectorText&&/^\.(gb|gs|gl|eb|es|rb|rp|rd|ra|belt|rc|zb|hit|lb|t|t\.tl|cb|cd|cg|tb|ti|kb|kt)$/.test(r.selectorText))out+=r.cssText+'\n';}
   }
   return out.replace(/var\((--[\w-]+)\)/g,(m,n)=>cs.getPropertyValue(n).trim()||m);
 }
